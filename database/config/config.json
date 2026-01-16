@@ -1,0 +1,30 @@
+{
+  "development": {
+    "username": "sa",
+    "password": "Iva@nm.1072416",
+    "database": "psi_project",
+    "host": "localhost",
+    "port": 1433,
+    "dialect": "mssql",
+    "dialectOptions": {
+    "options": {
+      "encrypt": false,
+      "trustServerCertificate": true
+    }
+  }
+  },
+  "test": {
+    "username": "sa",
+    "password": "",
+    "database": "psi_project_test",
+    "host": "localhost",
+    "dialect": "mssql"
+  },
+  "production": {
+    "username": "sa",
+    "password": "",
+    "database": "psi_project_prod",
+    "host": "localhost",
+    "dialect": "mssql"
+  }
+}
