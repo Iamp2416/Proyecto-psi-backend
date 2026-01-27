@@ -6,6 +6,7 @@ export default (sequelize, DataTypes) => {
         type: DataTypes.INTEGER,
         primaryKey: true,
         autoIncrement: true,
+        allowNull: false,
       },
 
       RoleId: {
@@ -13,44 +14,79 @@ export default (sequelize, DataTypes) => {
         allowNull: false,
       },
 
-      FirstName: DataTypes.STRING,
-      MiddleName: DataTypes.STRING,
-      LastName1: DataTypes.STRING,
-      LastName2: DataTypes.STRING,
+      FirstName: {
+        type: DataTypes.STRING(80),
+        allowNull: false,
+      },
 
-      Username: DataTypes.STRING,
+      MiddleName: {
+        type: DataTypes.STRING(80),
+        allowNull: true,
+      },
 
-      Email: DataTypes.STRING,
+      LastName1: {
+        type: DataTypes.STRING(80),
+        allowNull: false,
+      },
 
-      PasswordHash: DataTypes.BLOB,
+      LastName2: {
+        type: DataTypes.STRING(80),
+        allowNull: true,
+      },
+
+      Username: {
+        type: DataTypes.STRING(80),
+        allowNull: true,
+      },
+
+      Email: {
+        type: DataTypes.STRING(120),
+        allowNull: false,
+        unique: true,
+      },
+
+      PasswordHash: {
+        type: DataTypes.BLOB,
+        allowNull: false,
+      },
 
       is_active: {
         type: DataTypes.BOOLEAN,
+        allowNull: false,
         defaultValue: true,
       },
 
-      created_at: {
-        type: DataTypes.DATE,
-        defaultValue: DataTypes.NOW,
+      resetPassword: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: false,
       },
-
-      updated_at: {
-        type: DataTypes.DATE,
-        defaultValue: DataTypes.NOW,
-      },
+      
     },
     {
       tableName: 'Users',
-      timestamps: false,
+      timestamps: true,
+      createdAt: 'created_at',
+      updatedAt: 'updated_at',
     }
   );
 
+  // ==================== ASOCIACIONES ====================
   User.associate = function (models) {
     User.belongsTo(models.Role, {
       foreignKey: 'RoleId',
       as: 'role',
     });
+  };
 
+  // ==================== MÉTODOS DE INSTANCIA ====================
+  User.prototype.nombreCompleto = function () {
+    return [
+      this.FirstName,
+      this.MiddleName,
+      this.LastName1,
+      this.LastName2,
+    ].filter(Boolean).join(' ');
   };
 
   return User;

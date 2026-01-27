@@ -6,7 +6,7 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "node server.js",
-    "migrate" : "sequelize db:migrate"
+    "migrate": "sequelize db:migrate"
   },
   "keywords": [],
   "author": "",
@@ -21,10 +21,12 @@
     "jsonwebtoken": "^9.0.3",
     "mssql": "^12.2.0",
     "multer": "^2.0.2",
+    "nodemailer": "^7.0.12",
     "passport": "^0.7.0",
     "passport-microsoft": "^2.1.0",
     "sequelize": "^6.37.7",
     "sequelize-cli": "^6.6.3",
+    "socket.io": "^4.8.3",
     "tedious": "^19.2.0"
   }
 }

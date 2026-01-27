@@ -15,6 +15,9 @@ const sequelize = new Sequelize(
         encrypt: false,
         trustServerCertificate: true,
         useUTC: false,
+        requestTimeout: 60000, // 60 segundos
+        connectionTimeout: 60000,
+        enableArithAbort: true
       },
     },
   }

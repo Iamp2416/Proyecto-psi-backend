@@ -1,7 +1,8 @@
 'use strict';
 
 module.exports = {
-  up: async (queryInterface, Sequelize) => {
+  up: async (queryInterface) => {
+    // 1) Traer roles
     const [roles] = await queryInterface.sequelize.query(
       `SELECT Id as id, Name as name FROM Roles WHERE Name IN ('ADMIN', 'PSICOLOGOS', 'PACIENTE')`
     );
@@ -10,63 +11,61 @@ module.exports = {
     const psicologoRole = roles.find(r => r.name === 'PSICOLOGOS');
     const pacienteRole = roles.find(r => r.name === 'PACIENTE');
 
+    // 2) Traer permisos (los que ya existen en tu tabla)
     const [permissions] = await queryInterface.sequelize.query(
       `SELECT id, name FROM permissions`
     );
 
+    const permMap = new Map(permissions.map(p => [p.name, p.id]));
     const now = new Date();
+
+    // 3) Para evitar duplicados si corres el seeder 2 veces
+    const [existing] = await queryInterface.sequelize.query(
+      `SELECT role_id, permission_id FROM role_has_permissions`
+    );
+    const existingPairs = new Set(existing.map(x => `${x.role_id}:${x.permission_id}`));
+
     const rolePermissions = [];
 
-    const getPermId = (name) => permissions.find(p => p.name === name)?.id;
+    const addPerm = (roleId, permName) => {
+      const permId = permMap.get(permName);
+      if (!permId) return; // si no existe en tabla, no lo insertes
+
+      const key = `${roleId}:${permId}`;
+      if (existingPairs.has(key)) return;
+
+      rolePermissions.push({
+        role_id: roleId,
+        permission_id: permId,
+        created_at: now
+      });
+      existingPairs.add(key);
+    };
 
     // ==================== ADMIN: TODOS LOS PERMISOS ====================
     if (adminRole) {
-      permissions.forEach(permission => {
-        rolePermissions.push({
-          role_id: adminRole.id,
-          permission_id: permission.id,
-          created_at: now
-        });
-      });
+      permissions.forEach(p => addPerm(adminRole.id, p.name));
     }
 
-    // ==================== PSICÓLOGO ====================
+    // ==================== PSICÓLOGO: SOLO LOS QUE YA TIENES ====================
     if (psicologoRole) {
       const psicologoPermissions = [
         'view_psychologist_dashboard',
-        'view_own_patients',
-        'edit_own_patients',
-        'view_sessions',
-        'create_sessions',
-        'edit_sessions',
-        'delete_sessions',
         'view_courses',
-        'assign_courses',
         'view_tests',
-        'assign_tests',
         'view_test_results',
         'view_patient_records',
         'create_notes',
         'edit_notes',
         'view_patient_reports',
-        'generate_reports',
         'view_messages',
         'send_messages'
       ];
 
-      psicologoPermissions.forEach(permName => {
-        const permId = getPermId(permName);
-        if (permId) {
-          rolePermissions.push({
-            role_id: psicologoRole.id,
-            permission_id: permId,
-            created_at: now
-          });
-        }
-      });
+      psicologoPermissions.forEach(name => addPerm(psicologoRole.id, name));
     }
 
-    // ==================== PACIENTE ====================
+    // ==================== PACIENTE: SOLO LOS QUE YA TIENES ====================
     if (pacienteRole) {
       const pacientePermissions = [
         'view_patient_dashboard',
@@ -74,26 +73,14 @@ module.exports = {
         'edit_own_profile',
         'view_own_sessions',
         'schedule_sessions',
-        'view_assigned_courses',
-        'complete_courses',
         'view_assigned_tests',
         'take_tests',
         'view_own_test_results',
-        'view_own_progress',
         'send_messages',
         'view_messages'
       ];
 
-      pacientePermissions.forEach(permName => {
-        const permId = getPermId(permName);
-        if (permId) {
-          rolePermissions.push({
-            role_id: pacienteRole.id,
-            permission_id: permId,
-            created_at: now
-          });
-        }
-      });
+      pacientePermissions.forEach(name => addPerm(pacienteRole.id, name));
     }
 
     if (rolePermissions.length > 0) {
@@ -101,7 +88,7 @@ module.exports = {
     }
   },
 
-  down: async (queryInterface, Sequelize) => {
+  down: async (queryInterface) => {
     await queryInterface.bulkDelete('role_has_permissions', null, {});
   }
 };

@@ -40,6 +40,14 @@ export default (sequelize, DataTypes) => {
       foreignKey: 'RoleId',
       as: 'users',
     });
+
+    Role.belongsToMany(models.Permission, {
+      through: models.RoleHasPermission,
+      foreignKey: 'role_id',
+      otherKey: 'permission_id',
+      as: 'permissions',
+      timestamps: false,
+    });
   };
 
   return Role;

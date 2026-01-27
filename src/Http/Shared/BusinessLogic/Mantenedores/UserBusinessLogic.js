@@ -5,22 +5,23 @@ import { normalizeEmail } from "../../../../Helpers/email.helper.js";
 import { normalizeUsername } from "../../../../Helpers/username.helper.js";
 
 export class UserBusinessLogic {
-  constructor({ UserModel, RoleModel, AzureUserModel, sequelize }) {
-    this.User = UserModel;
-    this.Role = RoleModel;
-    this.AzureUser = AzureUserModel;
+  constructor({ UserModel, RoleModel, AzureUserModel, PermissionModel, sequelize }) {
+    this.user = UserModel;
+    this.role = RoleModel;
+    this.azureUser = AzureUserModel;
+    this.permission = PermissionModel;
     this.sequelize = sequelize;
   }
 
   async findByEmail(email, opts = {}) {
-    return this.User.findOne({
+    return this.user.findOne({
       where: { Email: normalizeEmail(email) },
       ...opts,
     });
   }
 
   async findByUsername(username, opts = {}) {
-    return this.User.findOne({
+    return this.user.findOne({
       where: { Username: safeTrim(username) },
       ...opts,
     });
@@ -32,7 +33,7 @@ export class UserBusinessLogic {
       return { ok: false, message: "RoleId inválido." };
     }
 
-    const role = await this.Role.findByPk(id, { transaction });
+    const role = await this.role.findByPk(id, { transaction });
     if (!role) {
       return { ok: false, message: "El rol seleccionado no existe." };
     }
@@ -93,7 +94,7 @@ export class UserBusinessLogic {
 
       const PasswordHash = await bcrypt.hash(plainPassword, 12);
 
-      const user = await this.User.create(
+      const user = await this.user.create(
         {
           RoleId: Number(RoleId),
           FirstName: safeTrim(FirstName),
@@ -131,9 +132,26 @@ export class UserBusinessLogic {
     }
 
     const isEmail = value.includes('@');
+
+    const includeRoleWithPerms = [
+      {
+        model: this.role,
+        as: 'role',
+        attributes: ['Id', 'Name'],
+        include: [
+          {
+            model: this.permission,
+            as: 'permissions',
+            attributes: ['id', 'name'],
+            through: { attributes: [] },
+          },
+        ],
+      },
+    ];
+
     const user = isEmail
-      ? await this.findByEmail(normalizeEmail(value))
-      : await this.findByUsername(value);
+      ? await this.findByEmail(value, { include: includeRoleWithPerms })
+      : await this.findByUsername(value, { include: includeRoleWithPerms });
 
     if (!user) return { ok: false, status: 422, message: '* Credenciales inválidas.' };
     if (!user.is_active) return { ok: false, status: 403, message: '* Usuario desactivado.' };

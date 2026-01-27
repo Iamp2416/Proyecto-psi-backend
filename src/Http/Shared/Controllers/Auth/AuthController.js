@@ -22,10 +22,11 @@ export class AuthController {
     });
 
     this.userBL = new UserBusinessLogic({
-      UserModel: db.User,
-      RoleModel: db.Role,
-      AzureUserModel: db.AzureUser,
-      sequelize: db.sequelize,
+      UserModel       : db.User,
+      RoleModel       : db.Role,
+      PermissionModel : db.Permission,
+      AzureUserModel  : db.AzureUser,
+      sequelize       : db.sequelize,
     });
 
 
@@ -53,23 +54,33 @@ export class AuthController {
       const result = await this.userBL.verifyLocalCredentials(req.body);
       if (!result.ok) return res.status(result.status).json({ message: result.message });
 
-      const token = this.authBL.issueTokens(result.user);
+      const token       = await this.authBL.issueTokens(result.user);
+      
+      const roleName    = result.user.role?.Name ?? null;
+      const permissions = (result.user.role?.permissions ?? []).map(p => p.name);
 
       return res.status(200).json({
         message: 'Ha ingresado al sistema satisfactoriamente.',
         data: {
           user: {
-            Id: result.user.Id,
-            Username: result.user.Username,
-            Email: result.user.Email,
+            Id         : result.user.Id,
+            Username   : result.user.Username,
+            Email      : result.user.Email,
+            RoleId     : result.user.RoleId,
+            RoleName   : roleName,
+            Permission : permissions,
           },
           token,
         },
       });
     } catch (err) {
-      return res
-        .status(500)
-        .json({ message: 'Ocurrió un error al iniciar la sesión de usuario.' });
+      console.error('Login error',err);
+      return res.status(500).json({ 
+
+        message: 'Ocurrió un error al iniciar la sesión de usuario.',
+        error: err?.message ?? String(err),
+
+      });
     }
   };
 

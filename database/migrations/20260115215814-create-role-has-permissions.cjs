@@ -1,59 +1,61 @@
 'use strict';
 
+/** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
-    await queryInterface.createTable('role_has_permissions', {
-      role_id: {
-        type: Sequelize.INTEGER,  // ⚠️ Cambiado de BIGINT a INTEGER
+    await queryInterface.createTable('Specialties', {
+      id: {
         allowNull: false,
-        references: {
-          model: {
-            tableName: 'Roles',
-            schema: 'dbo'
-          },
-          key: 'Id'
-        },
-        onDelete: 'CASCADE',
-        onUpdate: 'CASCADE'
+        autoIncrement: true,
+        primaryKey: true,
+        type: Sequelize.INTEGER
       },
-      permission_id: {
-        type: Sequelize.BIGINT,  // ✅ Este sigue siendo BIGINT
+      name: {
+        type: Sequelize.STRING(100),
+        allowNull: false
+      },
+      slug: {
+        type: Sequelize.STRING(100),
         allowNull: false,
-        references: {
-          model: {
-            tableName: 'permissions',
-            schema: 'dbo'
-          },
-          key: 'id'
-        },
-        onDelete: 'CASCADE',
-        onUpdate: 'CASCADE'
+        unique: true
       },
-      created_at: {
+      icon: {
+        type: Sequelize.STRING(50),
+        allowNull: true,
+        comment: 'Nombre del ícono para la UI'
+      },
+      description: {
+        type: Sequelize.TEXT,
+        allowNull: true
+      },
+      isActive: {
+        type: Sequelize.BOOLEAN,
+        defaultValue: true,
+        field: 'is_active'
+      },
+      displayOrder: {
+        type: Sequelize.INTEGER,
+        defaultValue: 0,
+        field: 'display_order'
+      },
+      createdAt: {
+        allowNull: false,
         type: Sequelize.DATE,
+        field: 'created_at'
+      },
+      updatedAt: {
         allowNull: false,
-        defaultValue: Sequelize.literal('GETDATE()')
+        type: Sequelize.DATE,
+        field: 'updated_at'
       }
     });
 
-    // Crear clave primaria compuesta
-    await queryInterface.addConstraint('role_has_permissions', {
-      fields: ['role_id', 'permission_id'],
-      type: 'primary key',
-      name: 'role_has_permissions_pkey'
-    });
-
-    // Índices para mejorar rendimiento
-    await queryInterface.addIndex('role_has_permissions', ['role_id'], {
-      name: 'idx_role_has_permissions_role_id'
-    });
-    
-    await queryInterface.addIndex('role_has_permissions', ['permission_id'], {
-      name: 'idx_role_has_permissions_permission_id'
-    });
+    // Índices
+    await queryInterface.addIndex('Specialties', ['slug']);
+    await queryInterface.addIndex('Specialties', ['is_active']);
   },
 
   async down(queryInterface, Sequelize) {
-    await queryInterface.dropTable('role_has_permissions');
+    await queryInterface.dropTable('Specialties');
   }
 };
